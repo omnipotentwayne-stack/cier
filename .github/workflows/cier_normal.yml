@@ -16,6 +16,11 @@ on:
   
 env:
   TZ: Asia/Taipei
+
+# keepalive 需要 actions 寫入權限；其餘維持唯讀
+permissions:
+  contents: read
+  actions: write
   
 jobs:
   scrape-g1:
@@ -114,3 +119,14 @@ jobs:
           EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
           EMAIL_RECIPIENT: ${{ secrets.EMAIL_RECIPIENT }}
         run: python G5_normal.py
+
+  # 公開 repo 連續 60 天沒有活動，GitHub 會自動停用排程。
+  # 每次執行時呼叫 API 重新啟用自己，讓 60 天重新起算（不會產生 commit）。
+  keepalive:
+    name: 保持排程啟用
+    runs-on: ubuntu-latest
+    steps:
+      - name: 重新啟用 workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/cier_normal.yml/enable"
